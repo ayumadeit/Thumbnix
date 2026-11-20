@@ -1,0 +1,172 @@
+================================================================================
+                               THUMBNIX (🍊)
+            "Thumbnails. Without the Drama. Just a click away."
+================================================================================
+
+1. WHAT IS THUMBNIX?
+--------------------------------------------------------------------------------
+Thumbnix is a lightweight, secure, and playful full-stack web application 
+designed to grab, preview, and cleanly download YouTube video thumbnails in any 
+available resolution.
+
+It eliminates the traditional headaches of thumbnail downloaders:
+- No bloated frameworks or heavy JavaScript bundles.
+- No intrusive ads, popups, or tracking cookies.
+- No mandatory accounts, registrations, or paywalls.
+- No CORS errors or broken downloads that force users to "right-click and save".
+- No fake thumbnails: it automatically detects and filters out YouTube's 
+  120x90 dummy placeholder images for resolutions that don't exist.
+
+Live Production URL: https://thumbnix-yt.vercel.app
+Official Repository: https://github.com/ayumadeit/Thumbnix
+Author / Creator:    Ayush Anand (@ayumadeit)
+License:             Apache License 2.0
+
+
+2. COMPLETE FEATURE LIST
+--------------------------------------------------------------------------------
+[ FRONTEND & UI / UX ]
+- Maximum HD Downloads:
+  Automatically probes and extracts the highest possible resolution 
+  (`maxresdefault` up to 1080p: 1920x1080 or 1280x720).
+- Multi-Resolution Support:
+  Inspects and provides all 5 standard YouTube thumbnail formats:
+  * Maximum (HD) : 1920x1080 / 1280x720
+  * Standard     : 640x480
+  * High         : 480x360
+  * Medium       : 320x180
+  * Default      : 120x90
+- Live Video Metadata:
+  Fetches and displays the real Video Title and Channel Name on the results card.
+- Universal YouTube URL Parsing:
+  Seamlessly supports:
+  * Standard watch URLs (`youtube.com/watch?v=...`)
+  * Short URLs (`youtu.be/...`)
+  * YouTube Shorts (`youtube.com/shorts/...`)
+  * Embed links (`youtube.com/embed/...`)
+  * Live streams (`youtube.com/live/...`)
+  * Mobile and Music subdomains (`m.youtube.com`, `music.youtube.com`)
+  * Bare 11-character video IDs (`dQw4w9WgXcQ`)
+  * Cleans query parameter noise automatically (`&t=`, `&list=`, `&feature=`).
+- Single-Click Native Downloads:
+  One click triggers an instant, direct browser download with a proper filename 
+  (`thumbnix-[videoId]-[quality].jpg`), eliminating CORS download blocks.
+- One-Click ZIP Bundle ("Download All"):
+  Downloads all available resolutions bundled inside a single `.zip` file 
+  (`thumbnix-[videoId].zip`) on the fly.
+- Copy Image URL:
+  Quickly copy direct CDN image links to clipboard with one click.
+- Interactive SVG Mascot:
+  * Responsive orange ghost mascot with an eye-tracking mechanism that follows 
+    mouse movement in real time.
+  * Idle speech bubbles that cycle through playful messages, tips, and prompts.
+  * Reacts to user clicks, submissions, and touch with custom keyframe physics 
+    (bounce, spin, wiggle, hop).
+  * Interactive speech bubble linking to the GitHub repository.
+- Dark & Light Mode:
+  Smooth theme toggle with persistent preferences saved to `localStorage`.
+- Hash-Based SPA Navigation:
+  Fast single-page routing without full page reloads (`#/`, `#/how`, `#/features`, 
+  `#/faq`, `#/about`).
+- Graceful Client-Side Fallback:
+  If the serverless backend is ever unreachable or offline, the frontend 
+  silently falls back to browser-based image probing and blob saving so the 
+  user experience never breaks.
+
+[ BACKEND & SERVERLESS API ]
+- Server-Side JPEG Binary Inspection:
+  Reads raw JPEG SOF (Start of Frame) binary markers from incoming streams to 
+  extract true dimensions and byte counts, discarding YouTube's 120x90 placeholder 
+  images before sending data to the client.
+- Zero-API-Key Metadata Fetching:
+  Extracts title and channel information via YouTube oEmbed with short timeouts, 
+  avoiding rate limits, quotas, or expensive API keys.
+- Streaming ZIP Generation:
+  Generates and streams compressed `.zip` archives directly using fast, in-memory 
+  pure-JavaScript compression (`fflate`).
+- Strict Rate Limiting:
+  * 30 requests / minute for thumbnail probing (`/api/thumbnails`).
+  * 20 requests / minute for file downloads (`/api/download`, `/api/download-all`).
+  * In-memory sliding window by default; optional distributed Upstash Redis support.
+  * Anonymized client tracking: IPs are hashed via SHA-256 and never logged or stored.
+- SSRF & Abuse Prevention:
+  * Strict upstream allowlist: only contacts `i.ytimg.com` and `www.youtube.com/oembed`.
+  * Rejects arbitrary URLs, directory traversal tricks (`../`), and invalid qualities.
+  * Maximum size caps (5 MB per image, 25 MB per ZIP).
+  * Short timeouts (4s upstream image fetch, 8s zip bundle) to prevent hanging tasks.
+- Security Headers:
+  * `X-Content-Type-Options: nosniff`
+  * `Referrer-Policy: strict-origin-when-cross-origin`
+  * Strict CORS matching production origin (`ALLOWED_ORIGIN`) and localhost.
+
+
+3. COMPLETE TECH STACK
+--------------------------------------------------------------------------------
+[ FRONTEND ]
+- Core: Semantic HTML5, Vanilla ES6+ JavaScript (zero external JS frameworks).
+- Styling: Modern CSS3 (CSS Custom Properties / Variables, Flexbox, CSS Grid, 
+  fluid typography via clamp(), keyframe animations).
+- Graphics: Custom vector SVGs (interactive mascot, icons, badge stamp).
+- Brand Assets: Custom 3D brand logo (`assets/logo.jpg`), multi-size favicon 
+  (`favicon.ico`, `favicon.png`).
+
+[ BACKEND ]
+- Runtime: Node.js 20 LTS.
+- Language: TypeScript (strict mode, target ES2022, NodeNext resolution).
+- Architecture: Vercel Serverless Functions (`/api/*`).
+- Validation: Zod schema validation for strict type safety and input sanitization.
+- Compression / Archive: fflate (high-performance, zero-dependency pure JS ZIP 
+  deflator/inflator).
+- Rate Limiting: Node.js crypto (SHA-256 hashing) + sliding memory store, with 
+  optional Upstash Redis REST pipeline integration.
+- HTTP & Streaming: Native Node.js HTTP stream routing (`IncomingMessage`, 
+  `ServerResponse`, native fetch API).
+
+[ TESTING & QUALITY ASSURANCE ]
+- Test Runner: Vitest.
+- Coverage: 29 automated test cases covering:
+  * Video URL & ID parser with edge cases (Shorts, live streams, music subdomains, noise).
+  * Binary JPEG SOF dimension reader and placeholder detection.
+  * Thumbnail probing, oEmbed metadata handling, and fallback behavior.
+  * Single download streaming, attachment headers, and SSRF rejection.
+  * ZIP archive generation and integrity verification.
+  * Rate-limiting enforcement and HTTP 429 response validation.
+- Type Checking: TypeScript compiler (`tsc --noEmit`).
+
+[ DEPLOYMENT & INFRASTRUCTURE ]
+- Hosting Platform: Vercel Edge Network.
+- Deployment Mechanism: Continuous Deployment via Git Push (GitHub integration).
+- CDN Caching: HTTP Cache-Control headers (`s-maxage=3600`, `stale-while-revalidate=86400`).
+- Clean URLs: Configured via `vercel.json` (`cleanUrls: true`).
+
+
+4. API ENDPOINTS REFERENCE
+--------------------------------------------------------------------------------
+1. GET /api/thumbnails?url=<youtube_url_or_id>
+   - Description: Probes all resolutions, checks placeholders, fetches video info.
+   - Cache: Public Edge Cache (1 hour fresh, 24 hours stale-while-revalidate).
+   - Response: JSON object with videoId, metadata, best resolution, and thumbnail array.
+
+2. GET /api/download?id=<id>&quality=<quality>
+   - Description: Streams the image directly as a download attachment.
+   - Headers: Content-Type: image/jpeg, Content-Disposition: attachment; filename="...".
+
+3. GET /api/download-all?id=<id>
+   - Description: Bundles all verified resolutions into a single ZIP file.
+   - Headers: Content-Type: application/zip, Content-Disposition: attachment; filename="...".
+
+4. GET /api/health
+   - Description: Simple monitoring and uptime check.
+   - Response: { "ok": true, "version": "1.0.0", "service": "thumbnix-api" }
+
+
+5. LEGAL & FAIR USE
+--------------------------------------------------------------------------------
+Thumbnix is an independent utility that only retrieves and previews thumbnail 
+images that YouTube already publishes publicly for videos. Downloading a thumbnail 
+does not grant ownership, copyright, or commercial reuse rights. All rights, title, 
+and intellectual property remain with the respective content creators.
+
+================================================================================
+                           END OF THUMBNIX OVERVIEW
+================================================================================
