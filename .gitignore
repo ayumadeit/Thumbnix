@@ -24,3 +24,9 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated build artifacts
+THUMBNIX_README.pdf
+readme-print.html
+*.preview.png
+*-preview.png
